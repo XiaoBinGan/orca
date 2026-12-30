@@ -1,4 +1,6 @@
 import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
+import { isTerminalBellMarkerUnread } from '@/components/sidebar/workspace-card/activity/agent-row-terminal-bell'
 import { useCallback, useMemo, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { useShallow } from '@/store/shallow'
@@ -38,10 +40,11 @@ const isSettled = (mark: ThreadMark | undefined): boolean =>
 function rowMark(
   thread: SidebarThread,
   mark: ThreadMark | undefined,
-  showsStatus: boolean
+  showsStatus: boolean,
+  unread: boolean
 ): ThreadMark | undefined {
   if (!showsStatus) {
-    return thread.unread ? 'unread' : undefined
+    return unread ? 'unread' : undefined
   }
   return mark === 'woke' ? mark : threadCornerMark(thread, mark)
 }
@@ -116,12 +119,17 @@ export function UnifiedThreadRow({
   const closing = pane === 'closing' || !!thread.saved?.pendingClose
   const busy = !archived && (running || pane === 'waiting' || !!thread.waitingWorkers)
   const snoozable = isThread && !closing && !thread.plainTerminal && !unbound
-  const quiet = !selected && !menuOpen && !thread.unread
+  const bellMarker = useAppStoreEntry(
+    'unreadTerminalTabs',
+    thread.plainTerminal ? thread.tab.id : null
+  )
+  const rowUnread = thread.unread || isTerminalBellMarkerUnread(bellMarker)
+  const quiet = !selected && !menuOpen && !rowUnread
   const receded = quiet && (isSettled(facts.mark) || thread.saved || archived || snoozed)
   const recedingBusy =
     quiet && !archived && (facts.mark === 'working' || facts.mark === 'monitoring')
   const namesProject = archived || snoozed || view.threadGroupBy !== 'repo'
-  const mark = archived || snoozed ? undefined : rowMark(thread, facts.mark, view.status)
+  const mark = archived || snoozed ? undefined : rowMark(thread, facts.mark, view.status, rowUnread)
   // Without statuses, unread is the only mark, and it does not stand in for the time.
   const state = (
     <ThreadMarkSwap mark={mark}>

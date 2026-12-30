@@ -1,3 +1,4 @@
+import { isTerminalBellMarkerUnread } from '@/components/sidebar/workspace-card/activity/agent-row-terminal-bell'
 import { useMemo, useState } from 'react'
 import { Terminal } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -295,11 +296,7 @@ function ThreadRows({
     !frontIsTab &&
     !focusedRoot &&
     !terminals.some(({ paneKey }) => paneKey === frontTerminal)
-  const unread =
-    status?.unread === true &&
-    !unreadRoots.size &&
-    !tabUnread &&
-    !terminals.some((thread) => thread.unread)
+  const unread = status?.unread === true && !unreadRoots.size && !tabUnread
   const attention = status?.ownAttention ?? null
   const browserPrompt = status?.pendingBrowserPrompt === true
   const offline = card.isRuntimeDisconnected || card.isSshDisconnected
@@ -384,6 +381,7 @@ function TerminalRow({
   const [menuOpen, setMenuOpen] = useState(false)
   const title = thread.paneTitle.trim() || t('threads.terminal', 'Terminal')
   const facts = useThreadRowFacts(thread, false, false)
+  const bellMarker = useAppStoreEntry('unreadTerminalTabs', thread.tab.id)
   // This view has no Done list, so only the toast's Undo brings a thread back.
   const archive = (paneKey: string): void => actions.archive(paneKey, { undoToast: true })
   const open = (): void => actions.open(thread)
@@ -399,15 +397,11 @@ function TerminalRow({
             <ThreadRowCard
               look={look}
               rowKey={thread.paneKey}
+              unread={isTerminalBellMarkerUnread(bellMarker)}
               selected={selected}
               title={title}
-              unread={thread.unread}
               tabIndex={0}
-              aria-label={
-                thread.unread
-                  ? t('workspace.activity.unreadLabel', '{{status}} · Unread', { status: title })
-                  : title
-              }
+              aria-label={title}
               onOpen={open}
               onKeyDown={(event) => {
                 if (

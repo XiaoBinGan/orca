@@ -1,3 +1,5 @@
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
+import { isTerminalBellMarkerUnread } from '@/components/sidebar/workspace-card/activity/agent-row-terminal-bell'
 import { useState, type SyntheticEvent } from 'react'
 import { Terminal } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -160,6 +162,10 @@ function CardThreadRow({
   const t = useTranslate()
   const title = thread.paneTitle.trim() || t('threads.untitled', 'New thread')
   const facts = useThreadRowFacts(thread, false, false)
+  const bellMarker = useAppStoreEntry(
+    'unreadTerminalTabs',
+    thread.plainTerminal ? thread.tab.id : null
+  )
   const [menuOpen, setMenuOpen] = useState(false)
   const closing = !!thread.saved?.pendingClose
   const time = <ThreadRowTime at={thread.latestTimestamp} layout={layout} highlighted={selected} />
@@ -175,7 +181,7 @@ function CardThreadRow({
       }
       title={title}
       selected={selected}
-      unread={thread.unread}
+      unread={thread.unread || isTerminalBellMarkerUnread(bellMarker)}
       onOpen={() => actions.open(thread)}
       end={
         closing ? (
